@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+ansible/generated/
+ansible/vault-password.txt
+*.pem
+*.key
+kubeconfig
+*.log

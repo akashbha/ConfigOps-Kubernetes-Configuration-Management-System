@@ -1,0 +1,8 @@
+app_env: dev
+app_name: ConfigOps Development
+app_version: '1.0'
+debug_mode: 'true'
+db_host: dev-db
+log_level: DEBUG
+feature_flag: 'true'
+replicas: 1

@@ -1,0 +1,153 @@
+---
+- name: ConfigOps environment deployment
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    kube_context: minikube
+    render_only: false
+    config_revision: ''
+    out_dir: "{{ playbook_dir }}/generated/{{ target }}"
+    kubectl_base: [kubectl, --context, "{{ kube_context }}"]
+  tasks:
+    - name: Validate target and optional rollback revision
+      ansible.builtin.assert:
+        that:
+          - target is defined
+          - target | default('') in ['dev', 'test', 'prod']
+          - not (rollback_mode | default(false) | bool) or (config_revision | string is match('^[0-9a-f]{7,40}$'))
+          - config_revision | length == 0 or (config_revision | string is match('^[0-9a-f]{7,40}$'))
+        fail_msg: 'Supply -e target=dev|test|prod; rollback needs a 7–40 digit Git commit hash.'
+    - name: Load current environment configuration
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/env/{{ target }}.yml"
+        name: cfg
+      when: config_revision | length == 0
+    - name: Read historical non-secret configuration from Git
+      ansible.builtin.command:
+        argv: [git, -C, "{{ playbook_dir }}/..", show, "{{ config_revision }}:ansible/env/{{ target }}.yml"]
+      register: historic
+      changed_when: false
+      when: config_revision | length > 0
+    - name: Parse historical configuration
+      ansible.builtin.set_fact:
+        cfg: "{{ historic.stdout | from_yaml }}"
+      when: config_revision | length > 0
+    - name: Validate configuration before touching the cluster
+      ansible.builtin.assert:
+        that:
+          - cfg.app_env == target
+          - cfg.app_name is string and cfg.app_name | length > 0
+          - cfg.app_version is string and cfg.app_version == '1.0'
+          - cfg.db_host is string and cfg.db_host | length > 0
+          - cfg.debug_mode in ['true', 'false']
+          - cfg.feature_flag in ['true', 'false']
+          - cfg.log_level in ['DEBUG', 'INFO', 'WARNING', 'ERROR']
+          - cfg.replicas is integer and cfg.replicas >= 1 and cfg.replicas <= 5
+          - target != 'prod' or cfg.debug_mode == 'false'
+        fail_msg: 'Invalid configuration; check the environment YAML (booleans must be quoted strings).'
+    - name: Create output directory (non-secret files only)
+      ansible.builtin.file:
+        path: "{{ out_dir }}"
+        state: directory
+        mode: '0755'
+    - name: Generate ConfigMap from Jinja2
+      ansible.builtin.template:
+        src: configmap.yml.j2
+        dest: "{{ out_dir }}/configmap.yaml"
+        mode: '0644'
+    - name: Hash rendered non-secret ConfigMap
+      ansible.builtin.stat:
+        path: "{{ out_dir }}/configmap.yaml"
+        checksum_algorithm: sha256
+      register: rendered_config
+    - name: Initialize rollout annotations
+      ansible.builtin.set_fact:
+        config_checksum: "{{ rendered_config.stat.checksum }}"
+        secret_revision: render-only
+    - name: Apply namespace and manage Secret
+      when: not (render_only | bool)
+      block:
+        - name: Check explicitly selected Kubernetes context
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['get', 'nodes'] }}"
+          changed_when: false
+        - name: Create target namespace idempotently
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['apply', '-f', '-'] }}"
+            stdin: "{{ {'apiVersion':'v1','kind':'Namespace','metadata':{'name':target,'labels':{'project':'configops'}}} | to_json }}"
+          register: ns_apply
+          changed_when: "'unchanged' not in ns_apply.stdout"
+        - name: Read credentials from environment (never log them)
+          ansible.builtin.set_fact:
+            db_password: "{{ '' if (rollback_mode | default(false) | bool) else lookup('ansible.builtin.env', 'CONFIGOPS_' + (target | upper) + '_DB_PASSWORD') }}"
+            api_key: "{{ '' if (rollback_mode | default(false) | bool) else lookup('ansible.builtin.env', 'CONFIGOPS_' + (target | upper) + '_API_KEY') }}"
+          no_log: true
+        - name: Check if existing Secret is available
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['-n', target, 'get', 'secret', 'app-secret', '--ignore-not-found', '-o', 'json'] }}"
+          register: existing_secret
+          changed_when: false
+          no_log: true
+        - name: Require both credentials for first deployment or rotation
+          ansible.builtin.assert:
+            that:
+              - (db_password | length > 0) == (api_key | length > 0)
+              - existing_secret.stdout | length > 0 or db_password | length > 0
+            fail_msg: 'Set both CONFIGOPS_<ENV>_DB_PASSWORD and CONFIGOPS_<ENV>_API_KEY for bootstrap or rotation.'
+        - name: Create or rotate Secret via stdin only
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['apply', '--server-side', '--field-manager=configops', '-f', '-'] }}"
+            stdin: "{{ {'apiVersion':'v1','kind':'Secret','metadata':{'name':'app-secret','namespace':target},'type':'Opaque','data':{'DB_PASSWORD': (db_password | b64encode), 'API_KEY': (api_key | b64encode)}} | to_json }}"
+          no_log: true
+          when: >-
+            db_password | length > 0 and
+            (existing_secret.stdout | length == 0 or
+             (existing_secret.stdout | from_json).data.DB_PASSWORD | default('') != (db_password | b64encode) or
+             (existing_secret.stdout | from_json).data.API_KEY | default('') != (api_key | b64encode))
+        - name: Verify Secret keys and retrieve resource version
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['-n', target, 'get', 'secret', 'app-secret', '-o', 'json'] }}"
+          register: live_secret
+          no_log: true
+          changed_when: false
+        - name: Validate required credential keys exist
+          ansible.builtin.assert:
+            that:
+              - (live_secret.stdout | from_json).data.DB_PASSWORD | default('') | length > 0
+              - (live_secret.stdout | from_json).data.API_KEY | default('') | length > 0
+          no_log: true
+        - name: Store only the Secret resource version for rollout
+          ansible.builtin.set_fact:
+            secret_revision: "{{ (live_secret.stdout | from_json).metadata.resourceVersion | string }}"
+          no_log: true
+    - name: Generate deployment and service manifests
+      ansible.builtin.template:
+        src: "{{ item }}.yml.j2"
+        dest: "{{ out_dir }}/{{ item }}.yaml"
+        mode: '0644'
+      loop: [deployment, service]
+    - name: Deploy rendered manifests and wait
+      when: not (render_only | bool)
+      block:
+        - name: Apply ConfigMap before deployment
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['apply', '-f', out_dir + '/configmap.yaml'] }}"
+          register: cm_apply
+          changed_when: "'unchanged' not in cm_apply.stdout"
+        - name: Apply deployment and service
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['apply', '-f', out_dir + '/deployment.yaml', '-f', out_dir + '/service.yaml'] }}"
+          register: app_apply
+          changed_when: "'configured' in app_apply.stdout or 'created' in app_apply.stdout"
+        - name: Wait for rollout
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['-n', target, 'rollout', 'status', 'deployment/config-app', '--timeout=180s'] }}"
+          changed_when: false
+        - name: Show deployment and pod status
+          ansible.builtin.command:
+            argv: "{{ kubectl_base + ['-n', target, 'get', 'deploy,pods,svc'] }}"
+          register: status
+          changed_when: false
+        - ansible.builtin.debug:
+            var: status.stdout_lines

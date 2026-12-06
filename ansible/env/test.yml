@@ -1,0 +1,8 @@
+app_env: test
+app_name: ConfigOps Testing
+app_version: '1.0'
+debug_mode: 'true'
+db_host: test-db
+log_level: INFO
+feature_flag: 'true'
+replicas: 2

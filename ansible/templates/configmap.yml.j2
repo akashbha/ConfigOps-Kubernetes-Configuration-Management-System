@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: {{ cfg.app_env }}
+  labels:
+    app: config-app
+data:
+  APP_NAME: {{ cfg.app_name | to_json }}
+  APP_ENV: {{ cfg.app_env | to_json }}
+  APP_VERSION: {{ cfg.app_version | to_json }}
+  DEBUG_MODE: {{ cfg.debug_mode | to_json }}
+  DB_HOST: {{ cfg.db_host | to_json }}
+  LOG_LEVEL: {{ cfg.log_level | to_json }}
+  FEATURE_FLAG: {{ cfg.feature_flag | to_json }}

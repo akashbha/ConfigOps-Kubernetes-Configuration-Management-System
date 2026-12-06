@@ -1,0 +1,5 @@
+---
+# Re-deploy a historical non-secret environment YAML; keep existing Secret.
+- ansible.builtin.import_playbook: deploy.yml
+  vars:
+    rollback_mode: true

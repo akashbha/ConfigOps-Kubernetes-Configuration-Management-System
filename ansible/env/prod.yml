@@ -1,0 +1,8 @@
+app_env: prod
+app_name: ConfigOps Production
+app_version: '1.0'
+debug_mode: 'false'
+db_host: prod-db
+log_level: WARNING
+feature_flag: 'false'
+replicas: 3
