@@ -1,3 +1,167 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigOps | Runtime configuration</title><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script></head>
-<body><div class="shell"><aside><a class="brand" href="/"><span class="mark">C<span>·</span></span> configops<span class="brand-dot">.</span></a><p class="eyebrow side-label">WORKSPACE / LOCAL LAB</p><nav aria-label="Navigation"><a class="selected" href="#overview">◈ &nbsp; Overview</a><a href="#configuration">≡ &nbsp; Configuration</a><a href="#credentials">◇ &nbsp; Credentials</a><a href="#architecture">↳ &nbsp; Deployment flow</a></nav><div class="side-bottom"><span class="tiny-dot"></span> Kubernetes lab <small>Project 18 · v1.0</small></div></aside><main id="overview"><header class="top"><div class="breadcrumb">Workspace <span>/</span> Runtime overview</div><button id="refresh" type="button">↻ Refresh</button></header><section class="intro"><div><p class="eyebrow">INFRASTRUCTURE / CONFIGURATION</p><h1>One image.<br> <em>Many environments.</em></h1><p>Inspect the real configuration injected into this application instance.</p></div><div class="hero-status"><span class="tiny-dot" id="status-dot"></span><span id="connection">Connecting…</span><small id="timestamp">Waiting for response</small></div></section><section class="switcher"><div><span class="eyebrow">ENVIRONMENTS</span><p>Open a different forwarded service</p></div><div class="links"><a data-env="dev" href="http://localhost:8081">DEV <span>↗</span></a><a data-env="test" href="http://localhost:8082">TEST <span>↗</span></a><a data-env="prod" href="http://localhost:8083">PROD <span>↗</span></a></div></section><div id="error" role="alert" hidden></div><section class="metrics" aria-label="Runtime overview"><article><p>Current environment</p><strong id="env">—</strong><small id="namespace">Namespace —</small></article><article><p>Application version</p><strong id="version">—</strong><small>Reusable container</small></article><article><p>Log level</p><strong id="log">—</strong><small>From ConfigMap</small></article><article><p>Readiness</p><strong id="ready">—</strong><small>Live /ready endpoint</small></article></section><div class="split"><section class="panel" id="configuration"><div class="panel-head"><div><p class="eyebrow">01 / CONFIGMAP</p><h2>Runtime configuration</h2></div><span class="tag">READ ONLY</span></div><div class="table-wrap"><table><thead><tr><th>Variable</th><th>Injected value</th></tr></thead><tbody id="config-rows"></tbody></table></div></section><section class="panel" id="credentials"><p class="eyebrow">02 / SECRET</p><h2>Credentials</h2><p class="muted">Presence only. Values never leave the server.</p><div id="secret-rows"></div><hr><p class="eyebrow">INSTANCE</p><dl><dt>Pod</dt><dd id="pod">—</dd><dt>Image</dt><dd id="image">—</dd></dl><div id="feature" class="feature" hidden>Feature flag enabled — this experimental panel is visible only when FEATURE_FLAG=true.</div><div id="debug" class="feature" hidden>Debug indicator enabled. No sensitive diagnostic data is exposed.</div></section></div><section class="panel flow" id="architecture"><p class="eyebrow">03 / ARCHITECTURE</p><h2>How configuration reaches this pod</h2><div class="steps"><div><b>01</b> YAML variables</div><span>→</span><div><b>02</b> Ansible + Jinja2</div><span>→</span><div><b>03</b> ConfigMap + Secret</div><span>→</span><div><b>04</b> Running pod</div></div><p class="muted">This page reports a single responding instance. Use kubectl for cluster-wide pod counts. Database host is a demonstration setting, not a live connection.</p></section><footer>CONFIGOPS / PROJECT 18 <span>Docker · Kubernetes · Ansible · Jinja2</span></footer></main></div></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ConfigOps | Runtime configuration</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <a class="brand" href="/"><span class="mark">C<span>·</span></span> configops<span class="brand-dot">.</span></a>
+      <p class="eyebrow side-label">WORKSPACE / LOCAL LAB</p>
+      <nav aria-label="Navigation">
+        <a class="selected" href="#overview">◈ &nbsp; Overview</a>
+        <a href="#configuration">≡ &nbsp; Configuration</a>
+        <a href="#credentials">◇ &nbsp; Credentials</a>
+        <a href="#comparison">⊞ &nbsp; Environments</a>
+        <a href="#architecture">↳ &nbsp; Deployment flow</a>
+      </nav>
+      <div class="side-bottom">
+        <span class="tiny-dot"></span> Kubernetes lab
+        <small>Project 18 · v1.0</small>
+      </div>
+    </aside>
+
+    <main id="overview">
+      <header class="top">
+        <div class="breadcrumb">Workspace <span>/</span> Runtime overview</div>
+        <button id="refresh" type="button">↻ Refresh</button>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">INFRASTRUCTURE / CONFIGURATION</p>
+          <h1>One image.<br> <em>Many environments.</em></h1>
+          <p>Inspect the real configuration injected into this application instance. The same container image (<code id="hero-image">config-app:1.0</code>) runs unchanged across dev, test, and prod.</p>
+        </div>
+        <div class="hero-status">
+          <span class="tiny-dot" id="status-dot"></span><span id="connection">Connecting…</span>
+          <small id="timestamp">Waiting for response</small>
+        </div>
+      </section>
+
+      <section class="switcher">
+        <div>
+          <span class="eyebrow">ENVIRONMENTS</span>
+          <p>Open a different forwarded service (requires active port-forwards)</p>
+        </div>
+        <div class="links">
+          <a data-env="dev" href="http://localhost:8081">DEV <span>↗</span></a>
+          <a data-env="test" href="http://localhost:8082">TEST <span>↗</span></a>
+          <a data-env="prod" href="http://localhost:8083">PROD <span>↗</span></a>
+        </div>
+      </section>
+
+      <div id="error" role="alert" hidden></div>
+
+      <section class="metrics" aria-label="Runtime overview">
+        <article>
+          <p>Current environment</p>
+          <strong id="env">—</strong>
+          <small id="namespace">Namespace —</small>
+        </article>
+        <article>
+          <p>Application version</p>
+          <strong id="version">—</strong>
+          <small id="shared-image">Reusable image: config-app:1.0</small>
+        </article>
+        <article>
+          <p>Log level &amp; debug</p>
+          <strong id="log">—</strong>
+          <small id="debug-summary">Debug: — · DB: —</small>
+        </article>
+        <article>
+          <p>Health &amp; readiness</p>
+          <strong id="ready">—</strong>
+          <small id="health-summary">Liveness /health: —</small>
+        </article>
+      </section>
+
+      <div class="split">
+        <section class="panel" id="configuration">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">01 / CONFIGMAP</p>
+              <h2>Runtime configuration</h2>
+            </div>
+            <span class="tag">LIVE · READ ONLY</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Variable</th><th>Injected value</th></tr>
+              </thead>
+              <tbody id="config-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" id="credentials">
+          <p class="eyebrow">02 / SECRET</p>
+          <h2>Credentials</h2>
+          <p class="muted">Presence only. Values never leave the server.</p>
+          <div id="secret-rows"></div>
+          <hr>
+          <p class="eyebrow">INSTANCE</p>
+          <dl>
+            <dt>Pod</dt><dd id="pod">—</dd>
+            <dt>Image</dt><dd id="image">—</dd>
+            <dt>Database host (demo config)</dt><dd id="db-host">—</dd>
+          </dl>
+          <div id="feature" class="feature" hidden>Feature flag enabled — this experimental panel is visible only when FEATURE_FLAG=true.</div>
+          <div id="debug" class="feature" hidden>Debug indicator enabled. No sensitive diagnostic data is exposed.</div>
+        </section>
+      </div>
+
+      <section class="panel flow" id="comparison">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">03 / ENVIRONMENT MATRIX</p>
+            <h2>Declared environment targets</h2>
+          </div>
+          <span class="tag">SINGLE IMAGE · 3 NAMESPACES</span>
+        </div>
+        <p class="muted">Declared Ansible baseline targets for comparison (live pod values are shown in Sections 01 and 02 above). Every environment uses the same <code>config-app:1.0</code> image.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Environment</th>
+                <th>Namespace</th>
+                <th>Replicas</th>
+                <th>Debug</th>
+                <th>Log level</th>
+                <th>Feature flag</th>
+                <th>DB host</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-rows">
+              <tr data-target-env="dev"><td>dev</td><td>dev</td><td>1</td><td>true</td><td>DEBUG</td><td>true</td><td>dev-db</td></tr>
+              <tr data-target-env="test"><td>test</td><td>test</td><td>2</td><td>true</td><td>INFO</td><td>true</td><td>test-db</td></tr>
+              <tr data-target-env="prod"><td>prod</td><td>prod</td><td>3</td><td>false</td><td>WARNING</td><td>false</td><td>prod-db</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel flow" id="architecture">
+        <p class="eyebrow">04 / ARCHITECTURE</p>
+        <h2>How configuration reaches this pod</h2>
+        <div class="steps">
+          <div><b>01</b> YAML variables</div><span>→</span>
+          <div><b>02</b> Ansible + Jinja2</div><span>→</span>
+          <div><b>03</b> ConfigMap + Secret</div><span>→</span>
+          <div><b>04</b> Running pod</div>
+        </div>
+        <p class="muted">This page reports the single responding instance via <code>/api/config</code>, <code>/health</code>, and <code>/ready</code>. Use <code>kubectl</code> or <code>scripts/status.sh</code> for cluster-wide pod counts. Database host is a demonstration setting, not a live connection.</p>
+      </section>
+
+      <footer>CONFIGOPS / PROJECT 18 <span>Docker · Kubernetes · Ansible · Jinja2</span></footer>
+    </main>
+  </div>
+</body>
+</html>

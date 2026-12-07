@@ -50,3 +50,28 @@ Replace the placeholder path with specific changed files. Do not stage credentia
 Day 1: coordinator initializes repo; all install tools and read the contract. Day 2: Member 1 runs local preview and Docker, Member 2 verifies manual dev demo on their own cluster, Member 3 runs Ansible offline rendering and CI. Day 3: each opens a PR with real fixes, improvements and evidence. Day 4: merge and run the complete deployment on one shared demonstration machine. Day 5: test updates, rotation, rollback, pod recovery and prepare the report.
 
 Git synchronizes files, not running Minikube clusters, shell exports, or Docker images. Each member can build and run independently. Use one team's machine for the final integrated demo. Do not send Secret values in group chats or screenshot them.
+
+## Contribution guidelines
+
+- Keep changes scoped to your assigned module and feature branch.
+- Run `make test` and `make check` before opening a pull request.
+- Never commit `.env`, `ansible/generated/`, `ansible/vault-password.txt`, private keys, kubeconfigs, or actual credentials.
+- Never hardcode environment-specific values (`dev`, `test`, `prod` URLs/hosts/flags) inside `app/app.py` or `app/Dockerfile`.
+- Update documentation (`README.md` or `docs/`) whenever commands, environment variables, or architecture contracts change.
+
+## Pull request checklist
+
+1. Rebase or merge latest `origin/main` into your feature branch.
+2. Confirm all unit tests (`app/tests/` and `tests/`) and Ansible syntax/offline checks pass.
+3. Verify `git diff` contains no secrets, temporary files, or unrelated edits.
+4. Include a short summary of what was tested (local preview, Docker smoke test, or Minikube rollout).
+5. Request review from at least one other team member and wait for the `ConfigOps validation` CI workflow to pass before merging.
+
+## Suggested GitHub Issues for the 3-member team
+
+| Issue | Assignee | Branch | Acceptance criteria |
+|---|---|---|---|
+| `#1` Enhance dashboard & readiness checks | Member 1 | `feature/application-docker` | `/health`, `/ready`, `/favicon.ico`, and environment matrix work cleanly; 10 unit tests pass |
+| `#2` Validate Kubernetes manual manifests & probes | Member 2 | `feature/kubernetes-config` | Manual `dev` demo deploys cleanly with non-root security context and passes probe checks |
+| `#3` Automate multi-env ConfigMap/Secret rollout & rollback | Member 3 | `feature/ansible-automation` | `deploy.yml` and `rollback.yml` trigger rolling updates on checksum/Secret RV changes without exposing secrets |
+| `#4` Verify end-to-end 8-case acceptance suite on Minikube | Shared | `main` | All 8 config/recovery test cases pass with 6 ready pods across `dev`, `test`, `prod` |

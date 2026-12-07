@@ -57,6 +57,17 @@ Do not dump `kubectl get secret -o yaml` or `kubectl exec ... env` in the demo. 
 
 No fabricated screenshots or results. Record actual outcomes and any errors encountered.
 
+### Verified execution log (local Minikube run)
+
+- **Docker image**: `config-app:1.0` (`sha256:8e3166b53c00fe5a107dfa2ad97092de4d1fdd27fcdef15e2cacf6b7f69e70a7`, non-root user `10001:10001`).
+- **Baseline cluster state**: 3 namespaces (`dev`, `test`, `prod`), 3 ConfigMaps (`app-config`), 3 Secrets (`app-secret`), 3 Deployments (`config-app`), 3 Services (`config-service`), and 6 ready pods (`1` dev + `2` test + `3` prod), all running container image ID `sha256:c9f645ed29a27e27ebc6ba507af52b1d680e95660a38dec78ee71bfe3c92fb6a`.
+- **T02 / T03 / T04**: Verified `/api/config`, `/health`, `/ready`, `/` and `/favicon.ico` return HTTP 200 across `http://localhost:8081` (`dev`), `http://localhost:8082` (`test`), and `http://localhost:8083` (`prod`), with `secrets` showing boolean presence only.
+- **T06 / T07 (idempotency & prod log update)**: Re-running `deploy.yml -e target=dev` without credentials yielded `changed=0`. Updating `prod` `log_level` from `WARNING` to `INFO` rolled out new `prod` pods while preserving the Docker image ID and leaving `dev`/`test` untouched.
+- **T08 (`test` Secret rotation)**: Re-sourcing `scripts/credentials.sh test` and redeploying rotated `app-secret` (`resourceVersion` `1479` → `1953`) and triggered a rolling replacement without printing Secret values.
+- **T10 (pod recovery) & scaling**: Deleting `dev` pod `config-app-779fcbc847-zxtlc` triggered automatic replacement (`config-app-779fcbc847-dqgwv`); scaling `test` to 3 replicas and re-running Ansible restored 2 replicas.
+- **T11 (Git rollback) & T09 (invalid config)**: Rolling `prod` back via `ansible/rollback.yml` to commit `3ecafbc56083020e84066b3fa8ff182555f0b2c7` restored `LOG_LEVEL=WARNING` and `FEATURE_FLAG=false` while keeping `app-secret` (`resourceVersion: 1535`). Setting `debug_mode: 'true'` in `prod` failed validation (`exit code 2`, `changed=0`) before touching Kubernetes.
+- **Screenshots**: Captured from the live port-forwarded dashboards in [docs/screenshots/](screenshots/).
+
 ## Viva division
 
 Member 1 explains external configuration, WSGI endpoints, Docker image reuse, UI and app tests. Member 2 explains namespaces, Pods, Deployments, Services, ConfigMaps, Secrets, probes and recovery. Member 3 explains Ansible, Jinja2, validation, checksums, Secret revision, CI, and Git rollback. All should explain why changing environment variables requires pod replacement.

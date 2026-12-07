@@ -24,7 +24,7 @@ def configuration(environ=None):
         'secrets': {key: bool(source.get(key)) for key in SECRET_KEYS},
         'pod': source.get('POD_NAME', 'local-container'),
         'namespace': source.get('POD_NAMESPACE', 'local'),
-        'image': 'config-app:1.0',
+        'image': source.get('APP_IMAGE', 'config-app:1.0'),
     }
 
 
@@ -33,7 +33,7 @@ def valid_config(data):
     return (c['APP_ENV'] in ('dev', 'test', 'prod', 'local')
             and c['LOG_LEVEL'] in ('DEBUG', 'INFO', 'WARNING', 'ERROR')
             and all(c[key] in ('true', 'false') for key in ('DEBUG_MODE', 'FEATURE_FLAG'))
-            and bool(c['APP_NAME'] and c['DB_HOST'])
+            and bool(c['APP_NAME'] and c['APP_VERSION'] and c['DB_HOST'])
             and not (c['APP_ENV'] == 'prod' and c['DEBUG_MODE'] == 'true'))
 
 
@@ -51,16 +51,20 @@ def application(environ, start_response):
     elif path == '/health':
         body = {'status': 'ok'}
     elif path == '/ready':
-        ready = valid_config(data) and all(data['secrets'].values())
+        config_ok = valid_config(data)
+        secrets_ok = all(data['secrets'].values())
+        ready = config_ok and secrets_ok
         status = '200 OK' if ready else '503 Service Unavailable'
-        body = {'ready': ready}
+        body = {'ready': ready, 'checks': {'config_valid': config_ok, 'secrets_present': secrets_ok}}
     elif path == '/api/config':
         body = data
-    elif path in ('/', '/static/style.css', '/static/app.js'):
+    elif path in ('/', '/static/style.css', '/static/app.js', '/static/favicon.svg', '/favicon.ico'):
         filename, content_type = {
             '/': ('index.html', 'text/html; charset=utf-8'),
             '/static/style.css': ('style.css', 'text/css; charset=utf-8'),
             '/static/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+            '/static/favicon.svg': ('favicon.svg', 'image/svg+xml; charset=utf-8'),
+            '/favicon.ico': ('favicon.svg', 'image/svg+xml; charset=utf-8'),
         }[path]
         body = (STATIC / filename).read_bytes()
     else:
