@@ -24,6 +24,7 @@ body[data-env="prod"] {
   --accent-soft: #1d2b23;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
