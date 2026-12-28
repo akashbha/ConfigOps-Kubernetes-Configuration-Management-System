@@ -20,6 +20,7 @@
           - target | default('') in ['dev', 'test', 'prod']
           - not (rollback_mode | default(false) | bool) or (config_revision | string is match('^[0-9a-f]{7,40}$'))
           - config_revision | length == 0 or (config_revision | string is match('^[0-9a-f]{7,40}$'))
+          - image_repo is string and (image_repo is match('^[0-9A-Za-z._:/-]+$'))
           - image_tag | string | length == 0 or (image_tag | string is match('^[0-9A-Za-z._-]+$'))
           - image_pull_policy in ['IfNotPresent', 'Always', 'Never']
         fail_msg: 'Supply -e target=dev|test|prod; rollback needs a 7-40 digit Git commit hash; image_tag must be a valid tag.'

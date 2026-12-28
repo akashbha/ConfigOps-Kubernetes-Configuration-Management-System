@@ -18,6 +18,7 @@
         that:
           - target is defined
           - target | default('') in ['dev', 'test', 'prod']
+          - image_repo is string and (image_repo is match('^[0-9A-Za-z._:/-]+$'))
           - image_tag | string | length == 0 or (image_tag | string is match('^[0-9A-Za-z._-]+$'))
           - to_revision | string | length == 0 or (to_revision | string is match('^[1-9][0-9]*$'))
           - not (((image_tag | string) | length > 0) and (to_revision | string | length > 0))

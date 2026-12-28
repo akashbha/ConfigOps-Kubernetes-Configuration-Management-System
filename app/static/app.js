@@ -57,10 +57,13 @@ async function performCheckout(productId, quantity, button) {
     });
     const data = await resp.json();
     if (resp.ok) {
+      const discountNote = data.discount_percentage > 0
+        ? ` (${data.discount_percentage}% off, saved ${formatINR(data.discount_amount_inr)})`
+        : '';
       showFeedback(
         'ok',
         `Order confirmed · ${data.order_id}`,
-        `${data.quantity}× ${data.product_name} — Paid ${formatINR(data.total_inr)} (${data.discount_percentage}% off, saved ${formatINR(data.discount_amount_inr)}) via ${data.payment_label}.`,
+        `${data.quantity}× ${data.product_name} — Paid ${formatINR(data.total_inr)}${discountNote} via ${data.payment_label}.`,
         {
           simulated: data.simulated,
           order_id: data.order_id,
