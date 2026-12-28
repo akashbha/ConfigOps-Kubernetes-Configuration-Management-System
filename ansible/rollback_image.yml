@@ -1,0 +1,56 @@
+---
+# Roll back a defective container image in dev, test, or prod.
+# Mode 1 (default): kubectl rollout undo deployment/config-app (optional -e to_revision=N)
+# Mode 2 (-e image_tag=1.0): atomically patch Deployment image and APP_IMAGE env to a known-good tag.
+- name: ConfigOps container image rollback
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    kube_context: minikube
+    image_repo: config-app
+    image_tag: ''
+    to_revision: ''
+    kubectl_base: [kubectl, --context, "{{ kube_context }}"]
+  tasks:
+    - name: Validate rollback parameters
+      ansible.builtin.assert:
+        that:
+          - target is defined
+          - target | default('') in ['dev', 'test', 'prod']
+          - image_tag | string | length == 0 or (image_tag | string is match('^[0-9A-Za-z._-]+$'))
+          - to_revision | string | length == 0 or (to_revision | string is match('^[1-9][0-9]*$'))
+          - not (((image_tag | string) | length > 0) and (to_revision | string | length > 0))
+        fail_msg: 'Supply -e target=dev|test|prod and optionally either -e image_tag=1.0 or -e to_revision=1.'
+    - name: Roll back Deployment to previous revision
+      ansible.builtin.command:
+        argv: "{{ kubectl_base + ['-n', target, 'rollout', 'undo', 'deployment/config-app'] + (['--to-revision=' + (to_revision | string)] if (to_revision | string | length > 0) else []) }}"
+      when: (image_tag | string) | length == 0
+      changed_when: true
+    - name: Roll back Deployment atomically to known-good image tag
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --context
+          - "{{ kube_context }}"
+          - -n
+          - "{{ target }}"
+          - patch
+          - deployment/config-app
+          - --type=strategic
+          - -p
+          - "{{ {'spec': {'template': {'spec': {'containers': [{'name': 'config-app', 'image': image_repo + ':' + (image_tag | string), 'env': [{'name': 'APP_IMAGE', 'value': image_repo + ':' + (image_tag | string)}]}]}}}} | to_json }}"
+      when: (image_tag | string) | length > 0
+      changed_when: true
+    - name: Wait for rolled-back Deployment to become ready
+      ansible.builtin.command:
+        argv: "{{ kubectl_base + ['-n', target, 'rollout', 'status', 'deployment/config-app', '--timeout=180s'] }}"
+      changed_when: false
+    - name: Inspect rollout history and running pods
+      ansible.builtin.command:
+        argv: "{{ kubectl_base + ['-n', target, 'rollout', 'history', 'deployment/config-app'] }}"
+      register: history
+      changed_when: false
+    - name: Show rollout history
+      ansible.builtin.debug:
+        var: history.stdout_lines

@@ -1,8 +1,13 @@
 app_env: test
-app_name: ConfigOps Testing
+app_name: ConfigShop Test
 app_version: '1.0'
-debug_mode: 'true'
+image_tag: '1.0'
+debug_mode: 'false'
 db_host: test-db
 log_level: INFO
-feature_flag: 'true'
+catalog_mode: test
+discount_percentage: '20'
+payment_provider: sandbox
+feature_recommendation: 'true'
+maintenance_mode: 'false'
 replicas: 2

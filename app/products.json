@@ -1,0 +1,68 @@
+[
+  {
+    "id": "headphones",
+    "name": "Wireless Headphones",
+    "category": "Audio",
+    "description": "Active noise-cancelling over-ear headphones with 30-hour battery life.",
+    "price_inr": 2000,
+    "image": "/static/products/headphones.svg",
+    "environments": ["sample", "test", "live"],
+    "recommended": false,
+    "badge": "Bestseller"
+  },
+  {
+    "id": "speaker",
+    "name": "Wireless Speaker",
+    "category": "Audio",
+    "description": "Portable Bluetooth 5.3 speaker with deep bass and splash resistance.",
+    "price_inr": 1500,
+    "image": "/static/products/speaker.svg",
+    "environments": ["sample", "test", "live"],
+    "recommended": true,
+    "badge": "Popular"
+  },
+  {
+    "id": "case",
+    "name": "Headphone Case",
+    "category": "Accessories",
+    "description": "Hard-shell protective travel case with cable organizer pouch.",
+    "price_inr": 600,
+    "image": "/static/products/case.svg",
+    "environments": ["sample", "test", "live"],
+    "recommended": true,
+    "badge": "Bundle Pick"
+  },
+  {
+    "id": "keyboard",
+    "name": "Mechanical Keyboard",
+    "category": "Peripherals",
+    "description": "Compact 75% tactile mechanical keyboard with detachable USB-C cable.",
+    "price_inr": 3200,
+    "image": "/static/products/keyboard.svg",
+    "environments": ["sample", "test", "live"],
+    "recommended": false,
+    "badge": "New"
+  },
+  {
+    "id": "hub",
+    "name": "USB-C Multiport Hub",
+    "category": "Accessories",
+    "description": "6-in-1 aluminum adapter with 4K HDMI, USB 3.0 ports, and 100W PD.",
+    "price_inr": 1200,
+    "image": "/static/products/hub.svg",
+    "environments": ["sample", "test"],
+    "recommended": true,
+    "badge": "QA Stage"
+  },
+  {
+    "id": "lamp",
+    "name": "Smart Desk Lamp (Beta)",
+    "category": "Experimental",
+    "description": "Prototype LED desk lamp with adaptive warmth sensor (dev preview only).",
+    "price_inr": 1800,
+    "image": "/static/products/lamp.svg",
+    "environments": ["sample"],
+    "recommended": true,
+    "badge": "Beta"
+  }
+]

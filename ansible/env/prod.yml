@@ -1,8 +1,13 @@
 app_env: prod
-app_name: ConfigOps Production
+app_name: ConfigShop
 app_version: '1.0'
+image_tag: '1.0'
 debug_mode: 'false'
 db_host: prod-db
 log_level: WARNING
-feature_flag: 'false'
+catalog_mode: live
+discount_percentage: '10'
+payment_provider: live-sim
+feature_recommendation: 'false'
+maintenance_mode: 'false'
 replicas: 3

@@ -1,8 +1,13 @@
 app_env: dev
-app_name: ConfigOps Development
+app_name: ConfigShop Dev
 app_version: '1.0'
+image_tag: '1.0'
 debug_mode: 'true'
 db_host: dev-db
 log_level: DEBUG
-feature_flag: 'true'
+catalog_mode: sample
+discount_percentage: '50'
+payment_provider: mock
+feature_recommendation: 'true'
+maintenance_mode: 'false'
 replicas: 1

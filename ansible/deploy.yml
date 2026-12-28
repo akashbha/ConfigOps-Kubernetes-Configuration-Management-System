@@ -7,6 +7,9 @@
     kube_context: minikube
     render_only: false
     config_revision: ''
+    image_repo: config-app
+    image_tag: ''
+    image_pull_policy: IfNotPresent
     out_dir: "{{ playbook_dir }}/generated/{{ target }}"
     kubectl_base: [kubectl, --context, "{{ kube_context }}"]
   tasks:
@@ -17,7 +20,9 @@
           - target | default('') in ['dev', 'test', 'prod']
           - not (rollback_mode | default(false) | bool) or (config_revision | string is match('^[0-9a-f]{7,40}$'))
           - config_revision | length == 0 or (config_revision | string is match('^[0-9a-f]{7,40}$'))
-        fail_msg: 'Supply -e target=dev|test|prod; rollback needs a 7–40 digit Git commit hash.'
+          - image_tag | string | length == 0 or (image_tag | string is match('^[0-9A-Za-z._-]+$'))
+          - image_pull_policy in ['IfNotPresent', 'Always', 'Never']
+        fail_msg: 'Supply -e target=dev|test|prod; rollback needs a 7-40 digit Git commit hash; image_tag must be a valid tag.'
     - name: Load current environment configuration
       ansible.builtin.include_vars:
         file: "{{ playbook_dir }}/env/{{ target }}.yml"
@@ -38,14 +43,25 @@
         that:
           - cfg.app_env == target
           - cfg.app_name is string and cfg.app_name | length > 0
-          - cfg.app_version is string and cfg.app_version == '1.0'
+          - cfg.app_version is string and (cfg.app_version is match('^[0-9]+\.[0-9]+([.-][0-9A-Za-z-]+)?$'))
+          - cfg.image_tag is string and (cfg.image_tag is match('^[0-9A-Za-z._-]+$'))
           - cfg.db_host is string and cfg.db_host | length > 0
           - cfg.debug_mode in ['true', 'false']
-          - cfg.feature_flag in ['true', 'false']
+          - cfg.feature_recommendation in ['true', 'false']
+          - cfg.maintenance_mode in ['true', 'false']
+          - cfg.catalog_mode in ['sample', 'test', 'live']
+          - cfg.discount_percentage is string and (cfg.discount_percentage is match('^[0-9]{1,2}$')) and (cfg.discount_percentage | int) >= 0 and (cfg.discount_percentage | int) <= 90
+          - cfg.payment_provider in ['mock', 'sandbox', 'live-sim']
           - cfg.log_level in ['DEBUG', 'INFO', 'WARNING', 'ERROR']
           - cfg.replicas is integer and cfg.replicas >= 1 and cfg.replicas <= 5
           - target != 'prod' or cfg.debug_mode == 'false'
-        fail_msg: 'Invalid configuration; check the environment YAML (booleans must be quoted strings).'
+          - target != 'prod' or cfg.payment_provider == 'live-sim'
+        fail_msg: >-
+          Invalid configuration; check ansible/env/{{ target }}.yml (strings must be quoted,
+          discount_percentage must be '0'-'90', prod requires debug_mode='false' and payment_provider='live-sim').
+    - name: Resolve container image tag
+      ansible.builtin.set_fact:
+        app_image: "{{ image_repo }}:{{ (image_tag | string) if ((image_tag | string) | length > 0) else (cfg.image_tag | string) }}"
     - name: Create output directory (non-secret files only)
       ansible.builtin.file:
         path: "{{ out_dir }}"
@@ -149,5 +165,6 @@
             argv: "{{ kubectl_base + ['-n', target, 'get', 'deploy,pods,svc'] }}"
           register: status
           changed_when: false
-        - ansible.builtin.debug:
+        - name: Print summary
+          ansible.builtin.debug:
             var: status.stdout_lines

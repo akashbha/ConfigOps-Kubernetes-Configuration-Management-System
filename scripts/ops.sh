@@ -25,6 +25,7 @@ case "${1:-help}" in
     "$ANSIBLE_PLAYBOOK" --version | head -n1
     "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/deploy.yml --syntax-check
     "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/rollback.yml --syntax-check
+    "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/rollback_image.yml --syntax-check
     ;;
   build) docker build -t "$IMAGE" ./app ;;
   test)
@@ -55,6 +56,15 @@ case "${1:-help}" in
       "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/deploy.yml -e "target=$env kube_context=$KUBE_CONTEXT"
     done
     ;;
+  rollback-image)
+    target="${2:-test}"
+    tag="${3:-}"
+    if [[ -n "$tag" ]]; then
+      "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/rollback_image.yml -e "target=$target image_tag=$tag kube_context=$KUBE_CONTEXT"
+    else
+      "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/rollback_image.yml -e "target=$target kube_context=$KUBE_CONTEXT"
+    fi
+    ;;
   status)
     bash scripts/status.sh "$KUBE_CONTEXT"
     kubectl --context "$KUBE_CONTEXT" get pods -A -l app=config-app -o wide
@@ -73,6 +83,6 @@ case "${1:-help}" in
     echo "Stopped ConfigOps port-forwarding processes (cluster workloads unchanged)."
     ;;
   *)
-    echo "Usage: bash scripts/ops.sh {check|build|test|render-all|cluster-start|cluster-stop|image-load|deploy-dev|deploy-test|deploy-prod|deploy-all|status|compare|port-forward|stop}"
+    echo "Usage: bash scripts/ops.sh {check|build|test|render-all|cluster-start|cluster-stop|image-load|deploy-dev|deploy-test|deploy-prod|deploy-all|rollback-image|status|compare|port-forward|stop}"
     ;;
 esac

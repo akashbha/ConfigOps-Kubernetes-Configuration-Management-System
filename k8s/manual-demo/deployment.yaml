@@ -21,7 +21,7 @@ spec:
       labels:
         app: config-app
       annotations:
-        configops/config-checksum: "984994c8780bddf264a3a8da589677092e6c169a48ea5ed6c2c10287e8ce8468"
+        configops/config-checksum: "0b952eaf7b0907183b4a8b358849643efe84319fa910c9dffb17937ba5e6f598"
         configops/secret-revision: "manual-demo"
     spec:
       automountServiceAccountToken: false
@@ -44,6 +44,8 @@ spec:
             - secretRef:
                 name: app-secret
           env:
+            - name: APP_IMAGE
+              value: "config-app:1.0"
             - name: POD_NAME
               valueFrom:
                 fieldRef:

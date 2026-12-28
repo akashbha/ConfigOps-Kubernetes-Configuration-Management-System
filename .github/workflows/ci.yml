@@ -22,13 +22,25 @@ jobs:
         run: |
           ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --syntax-check
           ansible-playbook -i ansible/inventory.ini ansible/rollback.yml --syntax-check
+          ansible-playbook -i ansible/inventory.ini ansible/rollback_image.yml --syntax-check
           for env in dev test prod; do
             ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -e "target=$env render_only=true"
           done
       - name: Docker build and smoke test
         run: |
           docker build -t config-app:1.0 ./app
-          docker run -d --name configops-ci -p 127.0.0.1:5000:5000 -e APP_ENV=dev -e DB_PASSWORD=ci-demo -e API_KEY=ci-demo config-app:1.0
+          docker run -d --name configops-ci -p 127.0.0.1:5000:5000 \
+            -e APP_ENV=dev \
+            -e CATALOG_MODE=sample \
+            -e DISCOUNT_PERCENTAGE=50 \
+            -e PAYMENT_PROVIDER=mock \
+            -e FEATURE_RECOMMENDATION=true \
+            -e MAINTENANCE_MODE=false \
+            -e DB_PASSWORD=ci-demo \
+            -e API_KEY=ci-demo \
+            config-app:1.0
           trap 'docker rm -f configops-ci' EXIT
           curl --retry 15 --retry-delay 1 --retry-all-errors --fail http://127.0.0.1:5000/ready
-          curl --fail http://127.0.0.1:5000/api/config | python -c 'import sys,json; x=json.load(sys.stdin); assert x["config"]["APP_ENV"]=="dev"; assert all(x["secrets"].values())'
+          curl --fail http://127.0.0.1:5000/api/config | python -c 'import sys,json; x=json.load(sys.stdin); assert x["config"]["APP_ENV"]=="dev"; assert x["config"]["DISCOUNT_PERCENTAGE"]=="50"; assert all(x["secrets"].values())'
+          curl --fail http://127.0.0.1:5000/api/catalog | python -c 'import sys,json; x=json.load(sys.stdin); hp=next(p for p in x["products"] if p["id"]=="headphones"); assert hp["final_price_inr"]==1000; assert x["feature_recommendation"] is True'
+          curl --fail -X POST -H 'Content-Type: application/json' -d '{"product_id":"headphones","quantity":1}' http://127.0.0.1:5000/api/checkout | python -c 'import sys,json; x=json.load(sys.stdin); assert x["status"]=="confirmed"; assert x["total_inr"]==1000'

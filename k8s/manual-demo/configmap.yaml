@@ -6,10 +6,14 @@ metadata:
   labels:
     app: config-app
 data:
-  APP_NAME: "ConfigOps Development"
+  APP_NAME: "ConfigShop Dev"
   APP_ENV: "dev"
   APP_VERSION: "1.0"
   DEBUG_MODE: "true"
   DB_HOST: "dev-db"
   LOG_LEVEL: "DEBUG"
-  FEATURE_FLAG: "true"
+  CATALOG_MODE: "sample"
+  DISCOUNT_PERCENTAGE: "50"
+  PAYMENT_PROVIDER: "mock"
+  FEATURE_RECOMMENDATION: "true"
+  MAINTENANCE_MODE: "false"

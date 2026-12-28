@@ -3,76 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ConfigOps | Runtime configuration</title>
+  <title>ConfigShop | ConfigOps Dynamic Storefront</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/style.css">
   <script defer src="/static/app.js"></script>
 </head>
-<body>
+<body data-env="local">
   <div class="shell">
     <aside>
-      <a class="brand" href="/"><span class="mark">C<span>·</span></span> configops<span class="brand-dot">.</span></a>
-      <p class="eyebrow side-label">WORKSPACE / LOCAL LAB</p>
+      <a class="brand" href="/"><span class="mark">C<span>·</span></span> configshop<span class="brand-dot">.</span></a>
+      <p class="eyebrow side-label">POWERED BY CONFIGOPS</p>
       <nav aria-label="Navigation">
-        <a class="selected" href="#overview">◈ &nbsp; Overview</a>
-        <a href="#configuration">≡ &nbsp; Configuration</a>
-        <a href="#credentials">◇ &nbsp; Credentials</a>
-        <a href="#comparison">⊞ &nbsp; Environments</a>
-        <a href="#architecture">↳ &nbsp; Deployment flow</a>
+        <a class="selected" href="#storefront">◈ &nbsp; Storefront</a>
+        <a href="#recommendations" id="nav-recommendations">★ &nbsp; Recommendations</a>
+        <a href="#logs">›_ &nbsp; Runtime logs</a>
+        <a href="#ops-panel">≡ &nbsp; Config &amp; Secrets</a>
+        <a href="#comparison">⊞ &nbsp; Env matrix</a>
+        <a href="#architecture">↳ &nbsp; Recovery &amp; flow</a>
       </nav>
       <div class="side-bottom">
-        <span class="tiny-dot"></span> Kubernetes lab
-        <small>Project 18 · v1.0</small>
+        <span class="tiny-dot" id="side-dot"></span> <span id="side-env">local</span>
+        <small>Project 18 · Single image</small>
       </div>
     </aside>
 
-    <main id="overview">
+    <main id="storefront">
       <header class="top">
-        <div class="breadcrumb">Workspace <span>/</span> Runtime overview</div>
-        <button id="refresh" type="button">↻ Refresh</button>
+        <div class="breadcrumb"><span id="brand-name">ConfigShop</span> <span>/</span> <span id="env-badge" class="env-pill">LOCAL</span></div>
+        <div class="top-actions">
+          <div class="hero-status-inline">
+            <span class="tiny-dot" id="status-dot"></span><span id="connection">Connecting…</span>
+          </div>
+          <button id="refresh" type="button">↻ Refresh</button>
+        </div>
       </header>
 
-      <section class="intro">
+      <section class="switcher" aria-label="Environment switcher">
         <div>
-          <p class="eyebrow">INFRASTRUCTURE / CONFIGURATION</p>
-          <h1>One image.<br> <em>Many environments.</em></h1>
-          <p>Inspect the real configuration injected into this application instance. The same container image (<code id="hero-image">config-app:1.0</code>) runs unchanged across dev, test, and prod.</p>
-        </div>
-        <div class="hero-status">
-          <span class="tiny-dot" id="status-dot"></span><span id="connection">Connecting…</span>
-          <small id="timestamp">Waiting for response</small>
-        </div>
-      </section>
-
-      <section class="switcher">
-        <div>
-          <span class="eyebrow">ENVIRONMENTS</span>
-          <p>Open a different forwarded service (requires active port-forwards)</p>
+          <span class="eyebrow">ENVIRONMENTS (SAME IMAGE, DIFFERENT BEHAVIOUR)</span>
+          <p>Switch between live forwarded namespaces (ports 8081 / 8082 / 8083)</p>
         </div>
         <div class="links">
-          <a data-env="dev" href="http://localhost:8081">DEV <span>↗</span></a>
-          <a data-env="test" href="http://localhost:8082">TEST <span>↗</span></a>
-          <a data-env="prod" href="http://localhost:8083">PROD <span>↗</span></a>
+          <a data-env="dev" href="http://localhost:8081">DEV · 50% <span>↗</span></a>
+          <a data-env="test" href="http://localhost:8082">TEST · 20% <span>↗</span></a>
+          <a data-env="prod" href="http://localhost:8083">PROD · 10% <span>↗</span></a>
         </div>
       </section>
 
       <div id="error" role="alert" hidden></div>
 
-      <section class="metrics" aria-label="Runtime overview">
+      <section id="maintenance-banner" class="maintenance-card" role="status" hidden>
+        <div class="maintenance-icon" aria-hidden="true">⚠</div>
+        <div>
+          <p class="eyebrow">MAINTENANCE_MODE = TRUE</p>
+          <h2>Scheduled maintenance in progress</h2>
+          <p id="maintenance-copy">ConfigShop is temporarily paused for maintenance. Checkout requests are rejected with HTTP 503 while pods stay Ready so Kubernetes serves this page instead of a broken connection.</p>
+          <div class="maintenance-actions">
+            <button id="test-maintenance-checkout" type="button" class="btn-secondary">Test checkout (expect 503)</button>
+            <span id="maintenance-meta" class="muted"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="intro" id="hero-offer">
+        <div>
+          <p class="eyebrow" id="hero-eyebrow">DYNAMIC CONFIGURATION DEMO</p>
+          <h1 id="hero-title">Shop smarter.<br> <em>Configured live.</em></h1>
+          <p id="hero-subtitle">Prices, catalog visibility, payment provider, recommendations, and maintenance mode are controlled entirely by Kubernetes ConfigMaps and Secrets — no image rebuild required.</p>
+        </div>
+        <div class="offer-card">
+          <span class="eyebrow">ACTIVE DISCOUNT</span>
+          <strong id="discount-badge">—% OFF</strong>
+          <small id="payment-pill">Payment: —</small>
+          <small id="catalog-pill">Catalog: —</small>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Live storefront metrics">
         <article>
-          <p>Current environment</p>
+          <p>Environment</p>
           <strong id="env">—</strong>
           <small id="namespace">Namespace —</small>
         </article>
         <article>
-          <p>Application version</p>
-          <strong id="version">—</strong>
-          <small id="shared-image">Reusable image: config-app:1.0</small>
+          <p>Discount rule</p>
+          <strong id="metric-discount">—</strong>
+          <small id="metric-error-mode">Errors: —</small>
         </article>
         <article>
-          <p>Log level &amp; debug</p>
-          <strong id="log">—</strong>
-          <small id="debug-summary">Debug: — · DB: —</small>
+          <p>Payment provider</p>
+          <strong id="metric-payment">—</strong>
+          <small id="metric-rec">Recommendations: —</small>
         </article>
         <article>
           <p>Health &amp; readiness</p>
@@ -81,15 +102,72 @@
         </article>
       </section>
 
-      <div class="split">
-        <section class="panel" id="configuration">
+      <section id="checkout-feedback" class="checkout-feedback" role="status" hidden>
+        <div class="feedback-head">
+          <strong id="feedback-title">Checkout response</strong>
+          <button id="feedback-close" type="button" class="btn-ghost" aria-label="Dismiss">✕</button>
+        </div>
+        <p id="feedback-message"></p>
+        <pre id="feedback-detail" hidden></pre>
+      </section>
+
+      <section class="panel" id="catalog-section">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">01 / LIVE PRODUCT CATALOG</p>
+            <h2 id="catalog-heading">Products</h2>
+          </div>
+          <span class="tag" id="catalog-count">— items</span>
+        </div>
+        <p class="muted" id="catalog-note">All prices are computed server-side from <code>DISCOUNT_PERCENTAGE</code> in the ConfigMap.</p>
+        <div id="product-grid" class="product-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="panel feature-shelf" id="recommendations" hidden>
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">02 / FEATURE FLAG · FEATURE_RECOMMENDATION = TRUE</p>
+            <h2>Recommended for you</h2>
+          </div>
+          <span class="tag tag-accent">EXPERIMENTAL FEATURE ON</span>
+        </div>
+        <p class="muted">This entire section disappears in environments where <code>FEATURE_RECOMMENDATION=false</code> (such as <code>prod</code> until approved).</p>
+        <div id="rec-grid" class="rec-grid"></div>
+      </section>
+
+      <section class="panel" id="rec-disabled-note" hidden>
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">02 / FEATURE FLAG · FEATURE_RECOMMENDATION = FALSE</p>
+            <h2>Recommendations disabled</h2>
+          </div>
+          <span class="tag">GATED OFF IN PROD</span>
+        </div>
+        <p class="muted">Unapproved recommendation feature is hidden from customers and omitted from <code>/api/catalog</code>. Flip <code>feature_recommendation: 'true'</code> in Ansible to release it without rebuilding the image.</p>
+      </section>
+
+      <section class="panel flow" id="logs">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">03 / LOGGING &amp; ERROR DETAIL</p>
+            <h2>Runtime log stream</h2>
+          </div>
+          <span class="tag" id="log-level-tag">LOG_LEVEL: —</span>
+        </div>
+        <p class="muted" id="log-note">Only messages at or above the configured <code>LOG_LEVEL</code> are emitted. Error payloads adapt per environment (detailed → controlled → user-friendly).</p>
+        <div id="log-feed" class="log-feed"></div>
+      </section>
+
+      <div class="split flow" id="ops-panel">
+        <section class="panel">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">01 / CONFIGMAP</p>
-              <h2>Runtime configuration</h2>
+              <p class="eyebrow">04 / CONFIGMAP (READ ONLY)</p>
+              <h2>Injected runtime configuration</h2>
             </div>
-            <span class="tag">LIVE · READ ONLY</span>
+            <span class="tag">K8S ENVFROM</span>
           </div>
+          <p class="muted">Read-only by design: change values in <code>ansible/env/&lt;env&gt;.yml</code> and run Ansible to trigger a rolling pod update.</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -100,67 +178,76 @@
           </div>
         </section>
 
-        <section class="panel" id="credentials">
-          <p class="eyebrow">02 / SECRET</p>
-          <h2>Credentials</h2>
-          <p class="muted">Presence only. Values never leave the server.</p>
+        <section class="panel">
+          <p class="eyebrow">05 / SECRET &amp; INSTANCE</p>
+          <h2>Credentials &amp; pod info</h2>
+          <p class="muted">Presence only. Secret values never leave the server.</p>
           <div id="secret-rows"></div>
           <hr>
-          <p class="eyebrow">INSTANCE</p>
           <dl>
-            <dt>Pod</dt><dd id="pod">—</dd>
-            <dt>Image</dt><dd id="image">—</dd>
+            <dt>Responding pod</dt><dd id="pod">—</dd>
+            <dt>Container image</dt><dd id="image">—</dd>
+            <dt>App version</dt><dd id="version">—</dd>
             <dt>Database host (demo config)</dt><dd id="db-host">—</dd>
+            <dt>Error detail mode</dt><dd id="error-mode-val">—</dd>
+            <dt>Last updated</dt><dd id="timestamp">—</dd>
           </dl>
-          <div id="feature" class="feature" hidden>Feature flag enabled — this experimental panel is visible only when FEATURE_FLAG=true.</div>
-          <div id="debug" class="feature" hidden>Debug indicator enabled. No sensitive diagnostic data is exposed.</div>
+          <div class="sim-controls">
+            <button id="test-bad-qty" type="button" class="btn-secondary">Test error message (bad qty)</button>
+            <small class="muted">Shows how <code>dev</code> / <code>test</code> / <code>prod</code> format error responses differently.</small>
+          </div>
         </section>
       </div>
 
       <section class="panel flow" id="comparison">
         <div class="panel-head">
           <div>
-            <p class="eyebrow">03 / ENVIRONMENT MATRIX</p>
+            <p class="eyebrow">06 / ENVIRONMENT MATRIX</p>
             <h2>Declared environment targets</h2>
           </div>
-          <span class="tag">SINGLE IMAGE · 3 NAMESPACES</span>
+          <span class="tag">1 IMAGE · 3 NAMESPACES</span>
         </div>
-        <p class="muted">Declared Ansible baseline targets for comparison (live pod values are shown in Sections 01 and 02 above). Every environment uses the same <code>config-app:1.0</code> image.</p>
+        <p class="muted">Baseline Ansible configuration targets compared across namespaces. Active environment row is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Environment</th>
-                <th>Namespace</th>
+                <th>Env</th>
+                <th>Catalog</th>
+                <th>Discount</th>
+                <th>Payment</th>
+                <th>Recs flag</th>
+                <th>Log / Debug</th>
                 <th>Replicas</th>
-                <th>Debug</th>
-                <th>Log level</th>
-                <th>Feature flag</th>
-                <th>DB host</th>
               </tr>
             </thead>
             <tbody id="comparison-rows">
-              <tr data-target-env="dev"><td>dev</td><td>dev</td><td>1</td><td>true</td><td>DEBUG</td><td>true</td><td>dev-db</td></tr>
-              <tr data-target-env="test"><td>test</td><td>test</td><td>2</td><td>true</td><td>INFO</td><td>true</td><td>test-db</td></tr>
-              <tr data-target-env="prod"><td>prod</td><td>prod</td><td>3</td><td>false</td><td>WARNING</td><td>false</td><td>prod-db</td></tr>
+              <tr data-target-env="dev"><td>dev</td><td>sample</td><td>50%</td><td>mock</td><td>true</td><td>DEBUG / true</td><td>1</td></tr>
+              <tr data-target-env="test"><td>test</td><td>test</td><td>20%</td><td>sandbox</td><td>true</td><td>INFO / false</td><td>2</td></tr>
+              <tr data-target-env="prod"><td>prod</td><td>live</td><td>10%</td><td>live-sim</td><td>false</td><td>WARNING / false</td><td>3</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
       <section class="panel flow" id="architecture">
-        <p class="eyebrow">04 / ARCHITECTURE</p>
-        <h2>How configuration reaches this pod</h2>
+        <p class="eyebrow">07 / DELIVERY &amp; FAILURE RECOVERY</p>
+        <h2>How configuration &amp; recovery work</h2>
         <div class="steps">
-          <div><b>01</b> YAML variables</div><span>→</span>
-          <div><b>02</b> Ansible + Jinja2</div><span>→</span>
-          <div><b>03</b> ConfigMap + Secret</div><span>→</span>
-          <div><b>04</b> Running pod</div>
+          <div><b>01</b> Env YAML in Git</div><span>→</span>
+          <div><b>02</b> Ansible validates</div><span>→</span>
+          <div><b>03</b> Jinja2 + K8s apply</div><span>→</span>
+          <div><b>04</b> Rolling pod update</div>
         </div>
-        <p class="muted">This page reports the single responding instance via <code>/api/config</code>, <code>/health</code>, and <code>/ready</code>. Use <code>kubectl</code> or <code>scripts/status.sh</code> for cluster-wide pod counts. Database host is a demonstration setting, not a live connection.</p>
+        <div class="recovery-grid">
+          <div class="recovery-card"><strong>Pod crash / delete</strong><span>Kubernetes restarts or recreates the pod. With 3 prod replicas, checkout stays online.</span></div>
+          <div class="recovery-card"><strong>Bad config (e.g. 150%)</strong><span>Ansible rejects before deploy. Past bad configs roll back via <code>ansible/rollback.yml</code>.</span></div>
+          <div class="recovery-card"><strong>Defective image (v2)</strong><span>Rollback to stable <code>v1</code> using <code>ansible/rollback_image.yml</code> or <code>kubectl rollout undo</code>.</span></div>
+          <div class="recovery-card"><strong>Corrupted image</strong><span>Re-pull verified copy from container registry (Docker Hub / GHCR) or rebuild from Git.</span></div>
+        </div>
       </section>
 
-      <footer>CONFIGOPS / PROJECT 18 <span>Docker · Kubernetes · Ansible · Jinja2</span></footer>
+      <footer>CONFIGSHOP / CONFIGOPS · PROJECT 18 <span>Docker · Kubernetes · Ansible · Jinja2 · Simulated Payments</span></footer>
     </main>
   </div>
 </body>

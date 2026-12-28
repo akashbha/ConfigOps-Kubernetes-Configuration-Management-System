@@ -7,7 +7,7 @@ ANSIBLE_PLAYBOOK := $(if $(VENV_BIN),$(VENV_BIN)/ansible-playbook,ansible-playbo
 KUBE_CONTEXT ?= minikube
 IMAGE ?= config-app:1.0
 
-.PHONY: help check build test cluster-start cluster-stop image-load deploy-dev deploy-test deploy-prod deploy-all status compare render-all port-forward stop
+.PHONY: help check build test cluster-start cluster-stop image-load deploy-dev deploy-test deploy-prod deploy-all rollback-image status compare render-all port-forward stop
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*##"; printf "\nConfigOps Makefile Targets:\n\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -24,6 +24,7 @@ check: ## Verify required tools and Ansible syntax
 	@$(ANSIBLE_PLAYBOOK) --version | head -n1
 	@$(ANSIBLE_PLAYBOOK) -i ansible/inventory.ini ansible/deploy.yml --syntax-check
 	@$(ANSIBLE_PLAYBOOK) -i ansible/inventory.ini ansible/rollback.yml --syntax-check
+	@$(ANSIBLE_PLAYBOOK) -i ansible/inventory.ini ansible/rollback_image.yml --syntax-check
 
 build: ## Build the reusable application Docker image
 	docker build -t $(IMAGE) ./app
@@ -58,6 +59,9 @@ deploy-prod: ## Deploy prod environment via Ansible
 	$(ANSIBLE_PLAYBOOK) -i ansible/inventory.ini ansible/deploy.yml -e "target=prod kube_context=$(KUBE_CONTEXT)"
 
 deploy-all: deploy-dev deploy-test deploy-prod ## Deploy dev, test, and prod environments
+
+rollback-image: ## Roll back container image (use ENV=test IMAGE_TAG=1.0 optionally)
+	$(ANSIBLE_PLAYBOOK) -i ansible/inventory.ini ansible/rollback_image.yml -e "target=$(or $(ENV),test) kube_context=$(KUBE_CONTEXT)$(if $(IMAGE_TAG), image_tag=$(IMAGE_TAG),)"
 
 status: ## Inspect live cluster state across dev, test, and prod
 	bash scripts/status.sh $(KUBE_CONTEXT)

@@ -12,4 +12,8 @@ data:
   DEBUG_MODE: {{ cfg.debug_mode | to_json }}
   DB_HOST: {{ cfg.db_host | to_json }}
   LOG_LEVEL: {{ cfg.log_level | to_json }}
-  FEATURE_FLAG: {{ cfg.feature_flag | to_json }}
+  CATALOG_MODE: {{ cfg.catalog_mode | to_json }}
+  DISCOUNT_PERCENTAGE: {{ cfg.discount_percentage | to_json }}
+  PAYMENT_PROVIDER: {{ cfg.payment_provider | to_json }}
+  FEATURE_RECOMMENDATION: {{ cfg.feature_recommendation | to_json }}
+  MAINTENANCE_MODE: {{ cfg.maintenance_mode | to_json }}
