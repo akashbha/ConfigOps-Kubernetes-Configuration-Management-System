@@ -691,6 +691,17 @@ table.compare-table th, table.compare-table td { white-space: nowrap; }
   .announcement-inner { flex-direction: column; align-items: flex-start; gap: 2px; }
   .runtime-head { flex-direction: column; }
 }
+@media (max-width: 480px) {
+  .container { padding: 0 12px; }
+  .header-inner { gap: 6px; }
+  .brand-group { gap: 6px; }
+  .brand { font-size: 14px; gap: 6px; }
+  .brand-mark { width: 22px; height: 22px; font-size: 12px; }
+  .env-pill { font-size: 9px; padding: 3px 5px; }
+  .header-right { gap: 6px; }
+  .env-switch a { font-size: 11px; padding: 3px 6px; }
+  .btn-icon { width: 28px; height: 28px; font-size: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
