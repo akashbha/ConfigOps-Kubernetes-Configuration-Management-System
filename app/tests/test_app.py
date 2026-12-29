@@ -91,32 +91,32 @@ class AppTest(unittest.TestCase):
             self.assertEqual(payload['config']['PAYMENT_PROVIDER'], profile['PAYMENT_PROVIDER'])
 
     def test_dynamic_discounts_and_catalog_visibility(self):
-        # Dev: 50% off, sample catalog includes beta lamp
+        # Dev: 50% off, sample catalog includes beta watch
         _, _, dev_body = self.request('/api/catalog', ENV_PROFILES['dev'])
         dev = json.loads(dev_body)
         dev_hp = next(p for p in dev['products'] if p['id'] == 'headphones')
         self.assertEqual(dev_hp['original_price_inr'], 2000)
         self.assertEqual(dev_hp['final_price_inr'], 1000)
-        self.assertIn('lamp', [p['id'] for p in dev['products']])
-        self.assertIn('hub', [p['id'] for p in dev['products']])
+        self.assertIn('watch', [p['id'] for p in dev['products']])
+        self.assertIn('mouse', [p['id'] for p in dev['products']])
         self.assertTrue(dev['feature_recommendation'])
         self.assertGreater(len(dev['recommendations']), 0)
 
-        # Test: 20% off, QA hub visible, beta lamp hidden
+        # Test: 20% off, QA mouse visible, beta watch hidden
         _, _, test_body = self.request('/api/catalog', ENV_PROFILES['test'])
         test = json.loads(test_body)
         test_hp = next(p for p in test['products'] if p['id'] == 'headphones')
         self.assertEqual(test_hp['final_price_inr'], 1600)
-        self.assertIn('hub', [p['id'] for p in test['products']])
-        self.assertNotIn('lamp', [p['id'] for p in test['products']])
+        self.assertIn('mouse', [p['id'] for p in test['products']])
+        self.assertNotIn('watch', [p['id'] for p in test['products']])
 
         # Prod: 10% off, only approved live items, recommendations off
         _, _, prod_body = self.request('/api/catalog', ENV_PROFILES['prod'])
         prod = json.loads(prod_body)
         prod_hp = next(p for p in prod['products'] if p['id'] == 'headphones')
         self.assertEqual(prod_hp['final_price_inr'], 1800)
-        self.assertNotIn('hub', [p['id'] for p in prod['products']])
-        self.assertNotIn('lamp', [p['id'] for p in prod['products']])
+        self.assertNotIn('mouse', [p['id'] for p in prod['products']])
+        self.assertNotIn('watch', [p['id'] for p in prod['products']])
         self.assertFalse(prod['feature_recommendation'])
         self.assertEqual(prod['recommendations'], [])
 
@@ -140,7 +140,7 @@ class AppTest(unittest.TestCase):
         self.assertTrue(order['order_id'].startswith('PRD-SIM-'))
 
         # Beta product cannot be purchased in prod
-        status, _, body = self.request('/api/checkout', ENV_PROFILES['prod'], method='POST', payload={'product_id': 'lamp', 'quantity': 1})
+        status, _, body = self.request('/api/checkout', ENV_PROFILES['prod'], method='POST', payload={'product_id': 'watch', 'quantity': 1})
         self.assertEqual(status, '404 Not Found')
         err = json.loads(body)
         self.assertEqual(err['error_mode'], 'friendly')
@@ -258,12 +258,15 @@ class AppTest(unittest.TestCase):
             '/static/style.css',
             '/static/favicon.svg',
             '/favicon.ico',
-            '/static/products/headphones.svg',
-            '/static/products/speaker.svg',
-            '/static/products/case.svg',
-            '/static/products/keyboard.svg',
-            '/static/products/hub.svg',
-            '/static/products/lamp.svg',
+            '/static/products/headphones.jpg',
+            '/static/products/speaker.jpg',
+            '/static/products/case.jpg',
+            '/static/products/keyboard.jpg',
+            '/static/products/mouse.jpg',
+            '/static/products/watch.jpg',
+            '/static/fonts/ibm-plex-sans-400.woff2',
+            '/static/fonts/ibm-plex-sans-600.woff2',
+            '/static/fonts/ibm-plex-mono-400.woff2',
         ]:
             status, headers, _ = self.request(path)
             self.assertEqual(status, '200 OK', msg=path)

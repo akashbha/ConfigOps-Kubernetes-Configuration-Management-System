@@ -20,8 +20,8 @@ flowchart TD
 
 1. **Show 3 environments side-by-side** (`8081` dev, `8082` test, `8083` prod):
    - Same Docker image (`config-app:1.0`), visibly different behavior:
-     - `dev`: 50% off (₹1,000 headphones), beta desk lamp visible, recommendations ON, `mock` payment, `[DEBUG]` logs, detailed JSON errors.
-     - `test`: 20% off (₹1,600 headphones), QA USB-C hub visible, recommendations ON, `sandbox` payment, `[INFO]` logs, controlled errors with `REF-XXXXXX`.
+     - `dev`: 50% off (₹1,000 headphones), beta Smart Watch visible, recommendations ON, `mock` payment, `[DEBUG]` logs, detailed JSON errors.
+     - `test`: 20% off (₹1,600 headphones), QA Wireless Mouse visible, recommendations ON, `sandbox` payment, `[INFO]` logs, controlled errors with `REF-XXXXXX`.
      - `prod`: 10% off (₹1,800 headphones), only 4 approved items, recommendations OFF, `live-sim` payment, `[WARNING]` logs, clean user-friendly errors.
 2. **Dynamic discount update (Diwali sale) without rebuilding image**:
    - Change `discount_percentage: '10'` → `'30'` in `ansible/env/prod.yml`.

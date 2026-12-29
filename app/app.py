@@ -48,9 +48,13 @@ STATIC_ROUTES = {
     '/static/favicon.svg': (STATIC / 'favicon.svg', 'image/svg+xml; charset=utf-8'),
     '/favicon.ico': (STATIC / 'favicon.svg', 'image/svg+xml; charset=utf-8'),
 }
+MIME_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml; charset=utf-8', '.woff2': 'font/woff2'}
 for product in CATALOG:
     img_path = product['image']
-    STATIC_ROUTES[img_path] = (STATIC / img_path.removeprefix('/static/'), 'image/svg+xml; charset=utf-8')
+    suffix = Path(img_path).suffix.lower()
+    STATIC_ROUTES[img_path] = (STATIC / img_path.removeprefix('/static/'), MIME_TYPES.get(suffix, 'application/octet-stream'))
+for font_file in sorted((STATIC / 'fonts').glob('*.woff2')):
+    STATIC_ROUTES[f'/static/fonts/{font_file.name}'] = (font_file, 'font/woff2')
 
 LOG = logging.getLogger('configops')
 logging.basicConfig(level=logging.INFO)

@@ -19,7 +19,7 @@ To make configuration changes visibly meaningful, the application is **ConfigSho
 | Capability | `dev` ([dev.yml](ansible/env/dev.yml)) | `test` ([test.yml](ansible/env/test.yml)) | `prod` ([prod.yml](ansible/env/prod.yml)) |
 |---|---|---|---|
 | **Storefront name** | `ConfigShop Dev` | `ConfigShop Test` | `ConfigShop` |
-| **Catalog mode** (`CATALOG_MODE`) | `sample` (6 items incl. Beta lamp) | `test` (5 items incl. QA hub) | `live` (4 approved items only) |
+| **Catalog mode** (`CATALOG_MODE`) | `sample` (6 items incl. Beta watch) | `test` (5 items incl. QA mouse) | `live` (4 approved items only) |
 | **Discount** (`DISCOUNT_PERCENTAGE`) | `50%` (₹2,000 → ₹1,000) | `20%` (₹2,000 → ₹1,600) | `10%` (₹2,000 → ₹1,800) |
 | **Payment provider** (`PAYMENT_PROVIDER`) | `mock` (dev simulation) | `sandbox` (test gateway) | `live-sim` (live-mode simulation) |
 | **Recommendations flag** (`FEATURE_RECOMMENDATION`) | `'true'` (shown) | `'true'` (shown) | `'false'` (hidden until approved) |
@@ -99,7 +99,7 @@ ConfigOps-Kubernetes-Configuration-Management-System/
 │   ├── app.py                       # Dependency-free WSGI backend (ConfigShop API)
 │   ├── products.json                # Sample product catalog (INR pricing + env visibility)
 │   ├── Dockerfile                   # Non-root (10001:10001) python:3.12-slim + Gunicorn
-│   ├── static/                      # Storefront UI, CSS, JS, favicon, SVG product art
+│   ├── static/                      # White storefront UI, IBM Plex fonts, real product photos
 │   └── tests/test_app.py            # 11 backend, pricing, checkout & security tests
 ├── docs/
 │   ├── demo-and-testing.md          # Viva demo script & acceptance checklist

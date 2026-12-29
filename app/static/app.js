@@ -9,7 +9,6 @@ const formatINR = value => `₹${Number(value).toLocaleString('en-IN')}`;
 
 let state = {
   maintenanceMode: false,
-  catalogMode: 'live',
   products: [],
 };
 
@@ -28,7 +27,7 @@ function row(parent, tag, values) {
 function showFeedback(kind, title, message, detailObj) {
   const box = byId('checkout-feedback');
   box.hidden = false;
-  box.className = `checkout-feedback ${kind}`;
+  box.className = `feedback ${kind}`;
   text('feedback-title', title);
   text('feedback-message', message);
   const pre = byId('feedback-detail');
@@ -78,7 +77,7 @@ async function performCheckout(productId, quantity, button, opts = {}) {
       showFeedback(
         'ok',
         `Order confirmed · ${data.order_id}`,
-        `${data.quantity}× ${data.product_name} — Paid ${formatINR(data.total_inr)}${discountNote} via ${data.payment_label}.`,
+        `${data.quantity}× ${data.product_name} — ${formatINR(data.total_inr)}${discountNote} via ${data.payment_label}.`,
         {
           simulated: data.simulated,
           order_id: data.order_id,
@@ -91,7 +90,7 @@ async function performCheckout(productId, quantity, button, opts = {}) {
       );
     } else {
       const detailPayload = data.error_mode === 'detailed' || data.error_mode === 'controlled' ? data : null;
-      const title = `Checkout blocked (HTTP ${resp.status} · ${data.code || 'ERROR'})`;
+      const title = `HTTP ${resp.status} · ${data.code || 'ERROR'}`;
       const msg = data.error || 'Checkout could not be completed.';
       if (opts.inline) {
         showInlineError(title, msg, detailPayload);
@@ -177,7 +176,7 @@ function renderProducts(products, discountPct, maintenanceMode) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-buy';
-    btn.textContent = maintenanceMode ? 'Maintenance' : 'Simulate checkout';
+    btn.textContent = maintenanceMode ? 'Paused' : 'Buy now';
     btn.addEventListener('click', () => performCheckout(item.id, Number(qty.value), btn));
 
     actions.append(qty, btn);
@@ -204,12 +203,12 @@ function renderRecommendations(items, maintenanceMode) {
     title.textContent = item.name;
     const price = document.createElement('span');
     price.className = 'rec-price';
-    price.textContent = `${formatINR(item.final_price_inr)}${item.discount_percentage > 0 ? ` (${item.discount_percentage}% off)` : ''}`;
+    price.textContent = `${formatINR(item.final_price_inr)}${item.discount_percentage > 0 ? ` · ${item.discount_percentage}% off` : ''}`;
     info.append(title, price);
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn-secondary btn-sm';
+    btn.className = 'btn-outline';
     btn.textContent = maintenanceMode ? 'Paused' : 'Quick buy';
     btn.addEventListener('click', () => performCheckout(item.id, 1, btn));
 
@@ -237,8 +236,6 @@ function renderLogs(entries) {
 async function refresh() {
   const btn = byId('refresh');
   btn.disabled = true;
-  btn.textContent = '↻ Refreshing…';
-  text('connection', 'Refreshing…');
   try {
     const [configResp, catalogResp, readyResp, healthResp] = await Promise.all([
       fetch('/api/config', {cache: 'no-store'}),
@@ -254,50 +251,43 @@ async function refresh() {
     const readyPayload = await readyResp.json();
     const healthPayload = await healthResp.json();
 
-    const {config: c, secrets: s, pod, namespace, image, error_mode: errMode, payment_label: payLabel, catalog_label: catLabel, logs} = cfgPayload;
+    const {config: c, secrets: s, pod, namespace, image, error_mode: errMode, payment_label: payLabel, logs} = cfgPayload;
     state.maintenanceMode = catPayload.maintenance_mode;
-    state.catalogMode = catPayload.catalog_mode;
     state.products = catPayload.products;
 
+    const pct = catPayload.discount_percentage;
     document.body.dataset.env = c.APP_ENV;
+    document.title = `${c.APP_NAME} · ${c.APP_ENV.toUpperCase()}`;
     text('brand-name', c.APP_NAME);
     text('env-badge', c.APP_ENV.toUpperCase());
-    text('side-env', `${c.APP_ENV} · ${pod}`);
-    text('env', c.APP_ENV.toUpperCase());
-    text('namespace', `Namespace: ${namespace}`);
-    text('version', c.APP_VERSION);
-    text('pod', pod);
-    text('image', image);
-    text('db-host', c.DB_HOST);
-    text('error-mode-val', errMode);
+    text('announcement-text', `${pct > 0 ? `${pct}% off storewide` : 'Regular pricing'} · ${payLabel} · ${catPayload.catalog_mode} catalog`);
+    text('announcement-meta', `${image} · ${pod}`);
 
-    const pct = catPayload.discount_percentage;
-    text('discount-badge', pct > 0 ? `${pct}% OFF` : 'NO DISCOUNT');
-    text('metric-discount', `${pct}%`);
-    text('metric-error-mode', `Errors: ${errMode}`);
-    text('payment-pill', `Payment: ${payLabel}`);
-    text('catalog-pill', `Catalog: ${catPayload.catalog_mode}`);
-    text('metric-payment', c.PAYMENT_PROVIDER);
-    text('metric-rec', `Recommendations: ${catPayload.feature_recommendation ? 'ON' : 'OFF'}`);
-    text('ready', readyPayload.ready ? 'Ready' : 'Not ready');
-    text('health-summary', `Liveness /health: ${healthPayload.status === 'ok' ? 'OK' : 'Error'}`);
-    text('log-level-tag', `LOG_LEVEL: ${c.LOG_LEVEL}`);
+    text('discount-badge', pct > 0 ? `${pct}% off` : '0% off');
+    text('payment-pill', payLabel);
     text('catalog-count', `${catPayload.products.length} items · ${catPayload.catalog_mode}`);
-    text('catalog-note', `${catLabel}. Prices calculated server-side from DISCOUNT_PERCENTAGE=${pct}%.`);
-    text('connection', 'Connected');
+    text('env', c.APP_ENV.toUpperCase());
+    text('namespace', `namespace: ${namespace}`);
+    text('image', image);
+    text('pod', pod);
+    text('ready', readyPayload.ready ? 'Ready' : 'Not ready');
+    text('health-summary', `/health: ${healthPayload.status === 'ok' ? 'OK' : 'Error'}`);
+    text('error-mode-val', `mode: ${errMode}`);
+    text('log-level-tag', `LOG_LEVEL=${c.LOG_LEVEL}`);
     text('timestamp', `Updated ${new Date().toLocaleTimeString()}`);
+    text('footer-meta', `app v${c.APP_VERSION} · ${image}`);
+    text('connection', 'Connected');
 
-    const bannerCopy = {
-      dev: `DEV (${c.APP_NAME}) — Experimental storefront with ${pct}% discount, beta products, mock payment, and verbose debug logs.`,
-      test: `TEST (${c.APP_NAME}) — QA staging catalog with ${pct}% discount, sandbox payment gateway, and controlled error responses.`,
-      prod: `PRODUCTION (${c.APP_NAME}) — Approved customer catalog with ${pct}% discount, live-mode simulation, and debug disabled.`,
+    const subtitles = {
+      dev: `Development preview with ${pct}% off, beta items visible, mock payments, and verbose debug errors.`,
+      test: `Staging environment with ${pct}% off, QA catalog, sandbox payments, and controlled error codes.`,
+      prod: `Production storefront with ${pct}% off, approved catalog only, live simulation, and friendly errors.`,
     };
-    text('hero-eyebrow', `${c.APP_ENV.toUpperCase()} ENVIRONMENT · ${image}`);
-    text('hero-subtitle', bannerCopy[c.APP_ENV] || `Configured externally via ConfigMap (${catLabel}).`);
+    text('hero-subtitle', subtitles[c.APP_ENV] || `Configured externally via ConfigMap (${catPayload.catalog_label}).`);
 
     byId('maintenance-banner').hidden = !catPayload.maintenance_mode;
-    byId('catalog-section').classList.toggle('dimmed', catPayload.maintenance_mode);
-    text('maintenance-meta', `Environment: ${c.APP_ENV} · Pod: ${pod}`);
+    byId('catalog').classList.toggle('dimmed', catPayload.maintenance_mode);
+    text('maintenance-meta', `env=${c.APP_ENV} · pod=${pod}`);
 
     byId('recommendations').hidden = !catPayload.feature_recommendation;
     byId('rec-disabled-note').hidden = catPayload.feature_recommendation;
@@ -313,19 +303,14 @@ async function refresh() {
     Object.entries(c).forEach(([k, v]) => row(byId('config-rows'), 'tr', [['td', k], ['td', v]]));
 
     byId('secret-rows').replaceChildren();
-    const secretLabels = {
-      DB_PASSWORD: 'DB_PASSWORD (Database)',
-      API_KEY: 'API_KEY (Payment Gateway)',
-    };
     Object.entries(s).forEach(([k, v]) => {
       row(byId('secret-rows'), 'div', [
-        ['code', secretLabels[k] || k],
+        ['code', k],
         ['span', v ? '● Configured' : '○ Missing', v ? 'configured' : 'missing'],
-      ]).classList.add('secret');
+      ]).className = 'secret-row';
     });
 
-    document.querySelectorAll('[data-env]').forEach(a => {
-      if (a.tagName !== 'A') return;
+    document.querySelectorAll('.env-switch a[data-env]').forEach(a => {
       const active = a.dataset.env === c.APP_ENV;
       a.classList.toggle('active', active);
       if (active) a.setAttribute('aria-current', 'page');
@@ -336,19 +321,16 @@ async function refresh() {
     });
 
     byId('status-dot').classList.toggle('bad', !readyPayload.ready);
-    byId('side-dot').classList.toggle('bad', !readyPayload.ready);
     byId('error').hidden = true;
   } catch (e) {
     text('connection', 'Disconnected');
     text('ready', 'Unknown');
-    text('health-summary', 'Liveness /health: Unreachable');
+    text('health-summary', '/health: Unreachable');
     byId('status-dot').classList.add('bad');
-    byId('side-dot').classList.add('bad');
     byId('error').hidden = false;
-    text('error', 'Unable to refresh. Previously displayed values may be stale. Check the server or port-forward.');
+    text('error', 'Unable to reach the server. Check the port-forward or pod status and click refresh.');
   } finally {
     btn.disabled = false;
-    btn.textContent = '↻ Refresh';
   }
 }
 
