@@ -1,0 +1,108 @@
+ConfigShop (ConfigOps) - Live Demo Commands
+===========================================
+
+SETUP (run once in Ubuntu terminal before demo)
+-----------------------------------------------
+export PATH="$HOME/.local/bin:$HOME/.venvs/configops/bin:$PATH"
+cd "/mnt/c/Users/anmol/devops shi/ConfigOps-Kubernetes-Configuration-Management-System"
+
+Keep these 3 browser tabs open:
+  DEV  : http://localhost:8081
+  TEST : http://localhost:8082
+  PROD : http://localhost:8083
+
+
+STEP 1 - Show 3 environments use 1 Docker image
+-----------------------------------------------
+kubectl get deploy -A -l app=config-app -o wide
+bash scripts/ops.sh compare
+
+Expected: dev 1/1, test 2/2, prod 3/3 — all running config-app:1.0.
+
+In browser (8081 / 8082 / 8083):
+  - Products: 6 (dev) / 5 (test) / 4 (prod)
+  - Click Buy now on Headphones: Rs 1,000 / Rs 1,600 / Rs 1,800
+  - Recommendations: ON / ON / OFF
+  - Click Test error message (bad qty): detailed / controlled / friendly
+  - Scroll to bottom: logs DEBUG / INFO / WARNING; Secrets show booleans only
+
+
+STEP 2 - Change prod price live (10% -> 30%, no rebuild)
+--------------------------------------------------------
+nano ansible/env/prod.yml
+  -> Change discount_percentage: '10' to '30'
+  -> Save: Ctrl+O, Enter, Ctrl+X
+
+bash scripts/ops.sh deploy-prod
+bash scripts/ops.sh port-forward
+
+Refresh http://localhost:8083
+Expected: Headphones drop from Rs 1,800 -> Rs 1,400 (dev and test unchanged).
+
+
+STEP 3 - Maintenance mode (503 checkout, /ready stays 200)
+----------------------------------------------------------
+nano ansible/env/prod.yml
+  -> Change maintenance_mode: 'false' to 'true'
+  -> Save: Ctrl+O, Enter, Ctrl+X
+
+bash scripts/ops.sh deploy-prod
+bash scripts/ops.sh port-forward
+curl -i localhost:8083/ready
+
+Expected:
+  - curl returns HTTP/1.1 200 OK
+  - Refresh http://localhost:8083 -> maintenance banner shows
+  - Clicking Buy now returns HTTP 503
+
+
+STEP 4 - Bad config gets blocked (150% discount)
+------------------------------------------------
+nano ansible/env/prod.yml
+  -> Change discount_percentage to '150'
+  -> Save: Ctrl+O, Enter, Ctrl+X
+
+bash scripts/ops.sh deploy-prod
+
+Expected: Fails immediately on validation (changed=0); Kubernetes untouched.
+
+
+STEP 5 - Restore prod back to normal
+------------------------------------
+git checkout -- ansible/env/prod.yml
+bash scripts/ops.sh deploy-prod
+bash scripts/ops.sh port-forward
+
+Refresh http://localhost:8083
+Expected: Back to 10% off, maintenance mode OFF.
+
+
+STEP 6 - Pod self-healing (kill 1 prod pod)
+-------------------------------------------
+kubectl get pods -n prod
+kubectl delete pod <press Tab to autocomplete> -n prod
+kubectl get pods -n prod
+
+Expected: New replacement pod starts immediately while the other 2 serve prod.
+
+
+EXTRA (ONLY IF MA'AM ASKS)
+--------------------------
+1. Rotate Secret (never prints passwords):
+   kubectl get secret app-secret -n test -o yaml | grep resourceVersion
+   source scripts/credentials.sh test random
+   bash scripts/ops.sh deploy-test
+   kubectl get secret app-secret -n test -o yaml | grep resourceVersion
+
+2. Rollback history / bad Docker image rollback:
+   kubectl rollout history deploy/config-app -n test
+   bash scripts/ops.sh rollback-image test 1.0
+
+3. Full cluster check (ConfigMaps + Secret types only):
+   bash scripts/ops.sh status
+
+4. Rollback prod using Git commit instead of git checkout:
+   ansible-playbook -i ansible/inventory.ini ansible/rollback.yml -e target=prod -e config_revision=8e1bd53
+
+
+NOTE: Do not use "make" in Ubuntu (not installed). Always use "bash scripts/ops.sh ...".
