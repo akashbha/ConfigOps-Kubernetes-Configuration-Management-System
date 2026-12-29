@@ -42,7 +42,22 @@ function showFeedback(kind, title, message, detailObj) {
   box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
 
-async function performCheckout(productId, quantity, button) {
+function showInlineError(title, message, detailObj) {
+  const box = byId('inline-error-result');
+  box.hidden = false;
+  text('inline-error-title', title);
+  text('inline-error-message', message);
+  const pre = byId('inline-error-detail');
+  if (detailObj) {
+    pre.hidden = false;
+    pre.textContent = JSON.stringify(detailObj, null, 2);
+  } else {
+    pre.hidden = true;
+    pre.textContent = '';
+  }
+}
+
+async function performCheckout(productId, quantity, button, opts = {}) {
   const originalLabel = button ? button.textContent : '';
   if (button) {
     button.disabled = true;
@@ -76,20 +91,21 @@ async function performCheckout(productId, quantity, button) {
       );
     } else {
       const detailPayload = data.error_mode === 'detailed' || data.error_mode === 'controlled' ? data : null;
-      showFeedback(
-        'err',
-        `Checkout blocked (HTTP ${resp.status} · ${data.code || 'ERROR'})`,
-        data.error || 'Checkout could not be completed.',
-        detailPayload,
-      );
+      const title = `Checkout blocked (HTTP ${resp.status} · ${data.code || 'ERROR'})`;
+      const msg = data.error || 'Checkout could not be completed.';
+      if (opts.inline) {
+        showInlineError(title, msg, detailPayload);
+      } else {
+        showFeedback('err', title, msg, detailPayload);
+      }
     }
   } catch (err) {
-    showFeedback(
-      'err',
-      'Network error',
-      'Could not reach /api/checkout. Check the server or port-forward.',
-      null,
-    );
+    const msg = 'Could not reach /api/checkout. Check the server or port-forward.';
+    if (opts.inline) {
+      showInlineError('Network error', msg, null);
+    } else {
+      showFeedback('err', 'Network error', msg, null);
+    }
   } finally {
     if (button) {
       button.disabled = false;
@@ -344,7 +360,7 @@ byId('test-maintenance-checkout').addEventListener('click', e => {
 });
 byId('test-bad-qty').addEventListener('click', e => {
   const firstId = state.products[0] ? state.products[0].id : 'headphones';
-  performCheckout(firstId, 99, e.currentTarget);
+  performCheckout(firstId, 99, e.currentTarget, {inline: true});
 });
 
 refresh();

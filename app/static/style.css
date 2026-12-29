@@ -468,6 +468,25 @@ dd { margin: 2px 0 11px; font: 12px ui-monospace, monospace; overflow-wrap: anyw
   display: grid;
   gap: 6px;
 }
+.inline-error {
+  margin-top: 6px;
+  padding: 11px 12px;
+  border-radius: 7px;
+  border: 1px solid #b55757;
+  background: #2c1b1d;
+  font-size: 12px;
+}
+.inline-error strong { display: block; color: #ffc1c1; margin-bottom: 4px; }
+.inline-error p { margin: 0; color: var(--text); }
+.inline-error pre {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.35);
+  font: 11px/1.4 ui-monospace, monospace;
+  overflow-x: auto;
+  color: #dce6ea;
+}
 .steps {
   display: flex;
   align-items: center;
