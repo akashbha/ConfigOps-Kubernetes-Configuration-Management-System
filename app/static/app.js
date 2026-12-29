@@ -90,7 +90,9 @@ async function performCheckout(productId, quantity, button, opts = {}) {
       );
     } else {
       const detailPayload = data.error_mode === 'detailed' || data.error_mode === 'controlled' ? data : null;
-      const title = `HTTP ${resp.status} · ${data.code || 'ERROR'}`;
+      const title = data.error_mode === 'friendly'
+        ? 'Could not complete order'
+        : `HTTP ${resp.status} · ${data.code || 'ERROR'}`;
       const msg = data.error || 'Checkout could not be completed.';
       if (opts.inline) {
         showInlineError(title, msg, detailPayload);
@@ -113,8 +115,11 @@ async function performCheckout(productId, quantity, button, opts = {}) {
   }
 }
 
+const STUDIO_CONTAIN = new Set(['case', 'mouse', 'watch']);
+
 function renderProducts(products, discountPct, maintenanceMode) {
   const grid = byId('product-grid');
+  grid.dataset.count = String(products.length);
   grid.replaceChildren();
   products.forEach(item => {
     const card = document.createElement('article');
@@ -126,6 +131,7 @@ function renderProducts(products, discountPct, maintenanceMode) {
     img.src = item.image;
     img.alt = item.name;
     img.loading = 'lazy';
+    if (STUDIO_CONTAIN.has(item.id)) img.className = 'studio-contain';
     const badge = document.createElement('span');
     badge.className = `product-badge badge-${item.badge.toLowerCase().replace(/\s+/g, '-')}`;
     badge.textContent = item.badge;
@@ -165,6 +171,8 @@ function renderProducts(products, discountPct, maintenanceMode) {
     actions.className = 'product-actions';
 
     const qty = document.createElement('select');
+    qty.id = `qty-${item.id}`;
+    qty.name = `qty-${item.id}`;
     qty.setAttribute('aria-label', `Quantity for ${item.name}`);
     [1, 2, 3, 4, 5].forEach(n => {
       const opt = document.createElement('option');
@@ -197,6 +205,7 @@ function renderRecommendations(items, maintenanceMode) {
     img.src = item.image;
     img.alt = item.name;
     img.loading = 'lazy';
+    if (STUDIO_CONTAIN.has(item.id)) img.className = 'studio-contain';
 
     const info = document.createElement('div');
     const title = document.createElement('strong');
